@@ -40,3 +40,5 @@ def handle_request(request_kind: str, load: str, seed: int) -> AgentResult:
         return AgentResult(outcome="wrong_action", steps=steps)
 
     return AgentResult(outcome="resolved", steps=steps)
+
+# Triage policy notes: keep peak-load handling deterministic per seed.
