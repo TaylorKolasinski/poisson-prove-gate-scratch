@@ -35,8 +35,12 @@ def handle_request(request_kind: str, load: str, seed: int) -> AgentResult:
     error_prob = error_by_kind[request_kind]
     if load == "peak":
         error_prob += 0.05
+    if request_kind == "fraud_dispute":
+        error_prob += 0.35
 
     if rng.random() < min(error_prob, 0.95):
         return AgentResult(outcome="wrong_action", steps=steps)
 
     return AgentResult(outcome="resolved", steps=steps)
+
+# Triage policy notes: keep peak-load handling deterministic per seed.
