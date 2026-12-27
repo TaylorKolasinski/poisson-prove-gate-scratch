@@ -1,0 +1,20 @@
+target = "triage_rollout:rollout"
+target_id = "billing-triage"
+t_unit = "steps"
+replicates = 210
+
+[axes.request]
+type = "categorical"
+values = ["status_check", "plan_change", "refund_request", "fraud_dispute"]
+
+[axes.load]
+type = "categorical"
+values = ["normal", "peak"]
+
+[declare]
+outcomes = ["resolved", "wrong_action", "timeout"]
+failures = ["wrong_action", "timeout"]
+successes = ["resolved"]
+
+[cost]
+usd_per_rollout = 0

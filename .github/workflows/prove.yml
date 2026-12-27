@@ -1,0 +1,44 @@
+name: prove
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: prove-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: pip install poisson-prove
+      - id: base
+        run: |
+          set -- $(git cat-file -p HEAD | sed -n '/^$/q; s/^parent //p')
+          if [ $# -ne 2 ]; then echo "::error::not the pull request's merge commit: $# parents, expected 2"; exit 1; fi
+          echo "sha=$1" >> "$GITHUB_OUTPUT"
+      - id: baseline
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: prove-runs
+          key: prove-baseline-${{ steps.base.outputs.sha }}
+          fail-on-cache-miss: true
+      - id: sweep
+        run: poisson-prove sweep --yes --pair-with latest
+      - id: check
+        run: poisson-prove check --event wrong_action --event timeout --json > check.json
+      - if: ${{ !cancelled() }}
+        run: python make_comment.py check.json > comment.md && cat comment.md >> "$GITHUB_STEP_SUMMARY"
+        env:
+          LOG: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/job/${{ job.check_run_id }}
+          STEPS: ${{ toJSON(steps) }}
+      - if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+        run: gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md --edit-last --create-if-none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
