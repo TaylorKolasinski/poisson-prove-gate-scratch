@@ -17,6 +17,7 @@ class AgentResult:
 
 
 def handle_request(request_kind: str, load: str, seed: int) -> AgentResult:
+    """Handle one billing triage request under a given load level."""
     rng = random.Random(seed)
     error_by_kind = {
         "status_check": STATUS_ERROR,
